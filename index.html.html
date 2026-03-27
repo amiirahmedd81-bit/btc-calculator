@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BTC Calculator</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #1a1a1a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+    }
+    .calc-wrap {
+      background: #000;
+      border-radius: 20px;
+      padding: 28px;
+      width: 360px;
+      border: 2px solid #FFD700;
+      box-shadow: 0 0 40px rgba(255,215,0,0.15);
+    }
+    .calc-title {
+      text-align: center;
+      color: #FFD700;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      margin-bottom: 18px;
+    }
+    .display {
+      background: #111;
+      border: 1.5px solid #FFD700;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .display-expr {
+      color: #888;
+      font-size: 13px;
+      min-height: 18px;
+      text-align: right;
+      margin-bottom: 4px;
+      word-break: break-all;
+      direction: ltr;
+    }
+    .display-main {
+      color: #FFD700;
+      font-size: 34px;
+      font-weight: 700;
+      text-align: right;
+      word-break: break-all;
+      min-height: 42px;
+      direction: ltr;
+    }
+    .special-btns {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .btn-special {
+      background: #FFD700;
+      color: #000;
+      border: none;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 13px 4px;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.4;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn-special:hover { background: #ffe566; }
+    .btn-special:active { transform: scale(0.95); }
+    .btn-special span { font-size: 10px; font-weight: 400; display: block; }
+    .divider {
+      border: none;
+      border-top: 1px solid #333;
+      margin: 12px 0;
+    }
+    .btns {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .btn {
+      background: #fff;
+      color: #000;
+      border: none;
+      border-radius: 10px;
+      font-size: 18px;
+      font-weight: 600;
+      padding: 17px 0;
+      cursor: pointer;
+      transition: background 0.12s, transform 0.1s;
+    }
+    .btn:hover { background: #FFD700; }
+    .btn:active { transform: scale(0.95); }
+    .btn-gold { background: #FFD700; color: #000; }
+    .btn-gold:hover { background: #ffe566; }
+    .btn-dark { background: #222; color: #FFD700; border: 1px solid #444; }
+    .btn-dark:hover { background: #FFD700; color: #000; }
+    .btn-span2 { grid-column: span 2; }
+    .result-box {
+      background: #111;
+      border: 1px solid #2a2a2a;
+      border-radius: 8px;
+      color: #FFD700;
+      font-size: 13px;
+      padding: 9px 12px;
+      min-height: 28px;
+      text-align: center;
+      margin-top: 10px;
+      direction: ltr;
+    }
+  </style>
+</head>
+<body>
+  <div class="calc-wrap">
+    <div class="calc-title">BTC Calculator</div>
+    <div class="display">
+      <div class="display-expr" id="expr"></div>
+      <div class="display-main" id="screen">0</div>
+    </div>
+
+    <div class="special-btns">
+      <button class="btn-special" onclick="specialFunc('GD21')">GD 21<span>×1000 ÷ 872.5</span></button>
+      <button class="btn-special" onclick="specialFunc('GD5')">GD 5 Bound<span>×1000 ÷ 875</span></button>
+      <button class="btn-special" onclick="specialFunc('GD18')">GD 18<span>×1000 ÷ 747.5</span></button>
+    </div>
+
+    <hr class="divider">
+
+    <div class="btns">
+      <button class="btn btn-dark" onclick="clearAll()">AC</button>
+      <button class="btn btn-dark" onclick="toggleSign()">+/−</button>
+      <button class="btn btn-dark" onclick="percent()">%</button>
+      <button class="btn btn-gold" onclick="op('/')">÷</button>
+
+      <button class="btn" onclick="num('7')">7</button>
+      <button class="btn" onclick="num('8')">8</button>
+      <button class="btn" onclick="num('9')">9</button>
+      <button class="btn btn-gold" onclick="op('*')">×</button>
+
+      <button class="btn" onclick="num('4')">4</button>
+      <button class="btn" onclick="num('5')">5</button>
+      <button class="btn" onclick="num('6')">6</button>
+      <button class="btn btn-gold" onclick="op('-')">−</button>
+
+      <button class="btn" onclick="num('1')">1</button>
+      <button class="btn" onclick="num('2')">2</button>
+      <button class="btn" onclick="num('3')">3</button>
+      <button class="btn btn-gold" onclick="op('+')">+</button>
+
+      <button class="btn btn-span2" onclick="num('0')">0</button>
+      <button class="btn" onclick="dot()">.</button>
+      <button class="btn btn-gold" onclick="equals()">=</button>
+    </div>
+
+    <div class="result-box" id="special-result">&nbsp;</div>
+  </div>
+
+  <script>
+    let current = '0', prev = '', operator = null, reset = false;
+    const screen = document.getElementById('screen');
+    const expr = document.getElementById('expr');
+    const specRes = document.getElementById('special-result');
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key >= '0' && e.key <= '9') num(e.key);
+      else if (e.key === '.') dot();
+      else if (e.key === '+') op('+');
+      else if (e.key === '-') op('-');
+      else if (e.key === '*') op('*');
+      else if (e.key === '/') { e.preventDefault(); op('/'); }
+      else if (e.key === 'Enter' || e.key === '=') equals();
+      else if (e.key === 'Backspace') backspace();
+      else if (e.key === 'Escape') clearAll();
+    });
+
+    function update(val) { screen.textContent = val; }
+
+    function num(n) {
+      specRes.innerHTML = '&nbsp;';
+      if (reset || current === '0') { current = n; reset = false; }
+      else if (current.length < 15) current += n;
+      update(current);
+    }
+
+    function dot() {
+      if (reset) { current = '0.'; reset = false; update(current); return; }
+      if (!current.includes('.')) current += '.';
+      update(current);
+    }
+
+    function backspace() {
+      if (reset || current === 'Error') return;
+      current = current.length > 1 ? current.slice(0, -1) : '0';
+      update(current);
+    }
+
+    function op(o) {
+      specRes.innerHTML = '&nbsp;';
+      if (operator && !reset) {
+        let r = calc(parseFloat(prev), parseFloat(current), operator);
+        current = fmt(r); prev = current; update(current);
+      } else { prev = current; }
+      operator = o; reset = true;
+      const sym = {'/':'÷','*':'×','-':'−','+':'+'};
+      expr.textContent = prev + ' ' + sym[o];
+    }
+
+    function calc(a, b, o) {
+      if (o === '+') return a + b;
+      if (o === '-') return a - b;
+      if (o === '*') return a * b;
+      if (o === '/') return b !== 0 ? a / b : 'Error';
+    }
+
+    function equals() {
+      if (!operator) return;
+      const sym = {'/':'÷','*':'×','-':'−','+':'+'};
+      expr.textContent = prev + ' ' + sym[operator] + ' ' + current + ' =';
+      let r = calc(parseFloat(prev), parseFloat(current), operator);
+      current = r === 'Error' ? 'Error' : fmt(r);
+      update(current); operator = null; reset = true;
+    }
+
+    function fmt(n) {
+      if (typeof n !== 'number') return n;
+      return parseFloat(n.toFixed(8)).toString();
+    }
+
+    function clearAll() {
+      current = '0'; prev = ''; operator = null; reset = false;
+      update('0'); expr.textContent = ''; specRes.innerHTML = '&nbsp;';
+    }
+
+    function toggleSign() {
+      if (current === '0' || current === 'Error') return;
+      current = current.startsWith('-') ? current.slice(1) : '-' + current;
+      update(current);
+    }
+
+    function percent() {
+      current = fmt(parseFloat(current) / 100);
+      update(current);
+    }
+
+    function specialFunc(type) {
+      let val = parseFloat(current);
+      if (isNaN(val)) { specRes.textContent = 'Enter a number first'; return; }
+      let result, label, divisor;
+      if (type === 'GD21')     { divisor = 872.5; label = 'GD 21'; }
+      else if (type === 'GD5') { divisor = 875;   label = 'GD 5 Bound'; }
+      else                     { divisor = 747.5; label = 'GD 18'; }
+      result = (val * 1000) / divisor;
+      let r = parseFloat(result.toFixed(6));
+      current = r.toString(); reset = true; update(current);
+      expr.textContent = label + ': ' + val + ' × 1000 ÷ ' + divisor + ' =';
+      specRes.textContent = label + '  =  ' + r;
+    }
+  </script>
+</body>
+</html>
